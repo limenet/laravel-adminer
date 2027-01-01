@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased (1.0.0)
+## 1.0.0 - 2027-01-01
 
 First release as `limenet/laravel-adminer`, forked from [onecentlin/laravel-adminer](https://github.com/onecentlin/laravel-adminer) 8.0.3. It is not a drop-in replacement, see [how to switch](README.md#switching-from-onecentlinlaravel-adminer).
 
@@ -10,7 +10,7 @@ First release as `limenet/laravel-adminer`, forked from [onecentlin/laravel-admi
 - Refuse to serve Adminer if the middleware is missing or empty
 - Disabling Adminer also works while the routes are cached
 - Send secure cookies behind a trusted HTTPS proxy
-- Update Adminer from 5.0.4 to [6.3.4](https://github.com/vrana/adminer/releases/tag/v6.3.4), which includes many security fixes
+- Update Adminer from 5.0.4 to [6.3.5](https://github.com/vrana/adminer/releases/tag/v6.3.5), which includes many security fixes
 
 ### Changed
 
