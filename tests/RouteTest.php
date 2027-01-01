@@ -27,3 +27,13 @@ it('registers no route unless enabled', function (?bool $enabled): void {
     'disabled' => false,
     'config not published' => null,
 ]);
+
+it('is not served if disabled after the route was registered', function (): void {
+    fakeAdminer();
+    config()->set('adminer.middleware', []);
+    $this->get('/adminer')->assertOk();
+
+    Route::getRoutes()->getByName('adminer::index')->flushController();
+    config()->set('adminer.enabled', false);
+    $this->get('/adminer')->assertNotFound();
+});

@@ -104,6 +104,12 @@ describe('custom middleware', function (): void {
         'null in a list' => [['auth', null]],
         'empty string in a list' => [['']],
     ]);
+
+    it('does not break route:list when refusing empty values', function (): void {
+        config()->set('adminer.middleware');
+
+        $this->artisan('route:list')->assertSuccessful();
+    });
 });
 
 class DenyAccess

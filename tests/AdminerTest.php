@@ -36,6 +36,15 @@ it('shows the Adminer login page', function (): void {
     });
 });
 
+it('sends secure cookies behind a trusted HTTPS proxy', function (): void {
+    serveAdminer([], function (string $url): void {
+        $cookies = fn (array $headers): string => strtolower(implode("\n", Http::withHeaders($headers)->get($url)->headers()['Set-Cookie']));
+
+        expect($cookies([]))->toContain('adminer_sid')->not->toContain('secure')
+            ->and($cookies(['X-Forwarded-Proto' => 'https']))->toMatch('/adminer_sid=.*; secure/');
+    });
+});
+
 it('loads the configured plugins', function (): void {
     serveAdminer([], function (string $url): void {
         expect(Http::get($url)->body())->toContain('Renamed by plugin');

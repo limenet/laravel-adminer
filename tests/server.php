@@ -5,12 +5,15 @@
  */
 
 use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Limenet\LaravelAdminer\ServiceProvider;
 use Limenet\LaravelAdminer\Tests\NamePlugin;
 use Orchestra\Testbench\Foundation\Application;
 
 require __DIR__.'/../vendor/autoload.php';
+
+TrustProxies::at('*');
 
 $app = Application::create(
     resolvingCallback: fn ($app) => $app->booting(function () use ($app): void {
