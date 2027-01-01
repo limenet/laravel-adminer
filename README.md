@@ -1,6 +1,9 @@
 # Laravel Adminer
 
-[![CI](https://github.com/limenet/laravel-adminer/actions/workflows/ci.yml/badge.svg)](https://github.com/limenet/laravel-adminer/actions/workflows/ci.yml)
+[![Latest version on Packagist](https://img.shields.io/packagist/v/limenet/laravel-adminer)](https://packagist.org/packages/limenet/laravel-adminer)
+[![CI](https://github.com/limenet/laravel-adminer/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/limenet/laravel-adminer/actions/workflows/ci.yml)
+[![PHP version](https://img.shields.io/packagist/dependency-v/limenet/laravel-adminer/php)](https://packagist.org/packages/limenet/laravel-adminer)
+[![Total downloads](https://img.shields.io/packagist/dt/limenet/laravel-adminer)](https://packagist.org/packages/limenet/laravel-adminer/stats)
 
 Serves the [Adminer](https://www.adminer.org) database management tool from a route in your Laravel application, behind your own authentication.
 
