@@ -1,5 +1,8 @@
 <?php
 
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Session\Middleware\StartSession;
+
 return [
     /*
     |--------------------------------------------------------------------------
@@ -36,16 +39,20 @@ return [
     | Middleware
     |--------------------------------------------------------------------------
     |
-    | Middleware for authentication protection
+    | Protects Adminer. By default, nobody has access until you define the
+    | 'use-adminer' gate. An empty value is refused, and an empty array
+    | opens Adminer to everyone.
     |
-    | Default laravel authentication middleware: 'auth'
-    |
-    | Multiple middleware allowed using array:
-    |    Example:
-    |       'middleware' => ['auth', 'adminer']
+    | Do not use the 'web' group: its CSRF check rejects Adminer's own forms,
+    | which carry a separate CSRF token.
     |
     */
-    'middleware' => 'auth',
+    'middleware' => [
+        EncryptCookies::class,
+        StartSession::class,
+        'auth',
+        'can:use-adminer',
+    ],
 
     /*
     |--------------------------------------------------------------------------

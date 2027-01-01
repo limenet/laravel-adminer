@@ -1,48 +1,79 @@
 {
-    "name": "onecentlin/laravel-adminer",
-    "description": "Laravel Adminer Database Manager",
+    "name": "limenet/laravel-adminer",
+    "description": "Adminer database management for Laravel, closed by default and kept up to date",
     "keywords": [
-        "laravel5",
-        "laravel6",
-        "laravel7",
-        "laravel8",
-        "laravel9",
-        "laravel10",
-        "laravel11",
-        "laravel12",
+        "laravel",
         "adminer",
         "database",
         "management",
         "mysql",
+        "postgresql",
         "sqlite"
     ],
+    "homepage": "https://github.com/limenet/laravel-adminer",
     "license": "MIT",
     "authors": [
         {
+            "name": "Linus Metzler",
+            "role": "Maintainer"
+        },
+        {
             "name": "Winnie Lin",
-            "email": "onecentlin@gmail.com"
+            "email": "onecentlin@gmail.com",
+            "role": "Original author"
         }
     ],
     "require": {
-        "php": ">=7.4.0",
-        "illuminate/contracts": "~5.0|~6.0|~7.0|~8.0|~9.0|~10.0|^11.0|^12.0|^13.0",
-        "illuminate/routing": "~5.0|~6.0|~7.0|~8.0|~9.0|~10.0|^11.0|^12.0|^13.0",
-        "illuminate/support": "~5.0|~6.0|~7.0|~8.0|~9.0|~10.0|^11.0|^12.0|^13.0"
+        "php": "^8.5",
+        "illuminate/contracts": "^12.0 || ^13.0",
+        "illuminate/routing": "^12.0 || ^13.0",
+        "illuminate/support": "^12.0 || ^13.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.14",
+        "orchestra/testbench": "^10.0 || ^11.0",
+        "pestphp/pest": "^4.0 || ^5.0",
+        "rector/rector": "^2.0"
+    },
+    "conflict": {
+        "onecentlin/laravel-adminer": "*"
     },
     "autoload": {
         "psr-4": {
-            "Onecentlin\\Adminer\\": "src/"
+            "Limenet\\LaravelAdminer\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Limenet\\LaravelAdminer\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "analyse": "phpstan analyse",
+        "format": [
+            "rector",
+            "pint"
+        ],
+        "lint": [
+            "rector --dry-run",
+            "pint --test"
+        ],
+        "test": "pest"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
         }
     },
     "extra": {
         "laravel": {
             "providers": [
-                "Onecentlin\\Adminer\\ServiceProvider"
+                "Limenet\\LaravelAdminer\\ServiceProvider"
             ]
         }
     },
-    "config": {
-        "preferred-install": "dist"
-    },
-    "minimum-stability": "stable"
+    "minimum-stability": "stable",
+    "prefer-stable": true
 }

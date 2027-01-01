@@ -1,55 +1,27 @@
 <?php
 
-namespace Onecentlin\Adminer;
+namespace Limenet\LaravelAdminer;
 
-use Illuminate\Routing\Router;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider as BaseServiceProvider;
+use Limenet\LaravelAdminer\Http\Controllers\AdminerController;
 
 class ServiceProvider extends BaseServiceProvider
 {
-    protected $namespace = 'Onecentlin\Adminer\Http\Controllers';
-
-    public function boot(Router $router)
+    public function boot(): void
     {
-        $this->publish();
+        $this->publishes([
+            __DIR__.'/../public' => public_path(),
+            __DIR__.'/../config/adminer.php' => config_path('adminer.php'),
+            __DIR__.'/../resources/plugins' => resource_path('adminer/plugins'),
+        ], 'adminer');
 
-        $adminerEnabled = config('adminer.enabled');
-        if (!$adminerEnabled) {
+        // The config is deliberately not merged: Adminer stays off until the config file is published.
+        if (! config('adminer.enabled') || $this->app->routesAreCached()) {
             return;
         }
 
-        $this->map($router);
-    }
-
-    protected function map($router)
-    {
-        if ($this->app->routesAreCached() === false) {
-            $prefix = config('adminer.route_prefix');
-
-            if ($prefix == null) {
-                $prefix = 'adminer';
-            }
-
-            $group = $router->group([
-                'namespace' => $this->namespace,
-                'as' => 'adminer::',
-                'prefix' => $prefix,
-            ], function () {
-                require __DIR__ . '/Http/routes.php';
-            });
-        }
-    }
-
-    protected function publish()
-    {
-        $this->publishes([
-            __DIR__ . '/../public' => public_path(),
-            __DIR__ . '/../config/adminer.php' => config_path('adminer.php'),
-            __DIR__ . '/../resources/plugins' => resource_path('adminer/plugins'),
-        ], 'adminer');
-    }
-
-    public function register()
-    {
+        Route::name('adminer::index')
+            ->any(config('adminer.route_prefix') ?: 'adminer', AdminerController::class);
     }
 }
