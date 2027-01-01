@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+#
+# Replaces resources/adminer.php with the latest official release and prints its version.
+# Requires gh and jq.
+
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+release=$(gh api repos/vrana/adminer/releases/latest)
+version=$(jq -r '.tag_name | ltrimstr("v")' <<< "$release")
+asset="adminer-$version-en.php"
+digest=$(jq -er --arg name "$asset" '.assets[] | select(.name == $name) | .digest | ltrimstr("sha256:")' <<< "$release")
+
+download=$(mktemp)
+trap 'rm -f "$download"' EXIT
+
+gh release download "v$version" --repo vrana/adminer --pattern "$asset" --output "$download" --clobber
+sha256sum --check --status <<< "$digest  $download"
+
+cat "$download" > resources/adminer.php
+echo "$version"

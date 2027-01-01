@@ -1,23 +1,27 @@
 <?php
 
-function adminer_object() {
-    include_once __DIR__ . '/plugin.php';
+use Limenet\LaravelAdminer\AutologinPlugin;
 
-    foreach (glob(resource_path('/adminer/plugins/*.php')) as $filename) {
+/**
+ * Called by Adminer to get its customized instance.
+ */
+function adminer_object(): Adminer\Plugins
+{
+    foreach (glob(resource_path('adminer/plugins/*.php')) as $filename) {
         include_once $filename;
     }
 
-    $plugins = array();
+    $plugins = [];
 
     foreach (config('adminer.plugins', []) as $class => $args) {
-        if (is_numeric($class)) {
-            $class = $args;
-            array_push($plugins, new $class());
-        }
-        else {
-            $args = is_array($args) ? $args : [$args];
-            array_push($plugins, new $class(...$args));
-        }
+        $plugins[] = is_int($class)
+            ? new $args
+            : new $class(...(is_array($args) ? $args : [$args]));
     }
-    return new AdminerPlugin($plugins);
+
+    if (config('adminer.autologin') && ! isset($_GET['db'])) {
+        $plugins[] = new AutologinPlugin;
+    }
+
+    return new Adminer\Plugins($plugins);
 }

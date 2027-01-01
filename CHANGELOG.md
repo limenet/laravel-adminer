@@ -7,6 +7,8 @@ First release as `limenet/laravel-adminer`, a drop-in replacement for [onecentli
 ### Changed
 
 - Require PHP 8.5 and Laravel 12 or 13
+- Update Adminer from 5.0.4 to [6.3.4](https://github.com/vrana/adminer/releases/tag/v6.3.4), which includes many security fixes. Update your Adminer plugins as well.
+- Update the optional theme `adminer.css` to its version for Adminer 6
 - Rename the namespace from `Onecentlin\Adminer` to `Limenet\LaravelAdminer`. The old service provider name still works.
 
 ### Removed

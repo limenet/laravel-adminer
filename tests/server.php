@@ -7,6 +7,7 @@
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
 use Limenet\LaravelAdminer\ServiceProvider;
+use Limenet\LaravelAdminer\Tests\NamePlugin;
 use Orchestra\Testbench\Foundation\Application;
 
 require __DIR__.'/../vendor/autoload.php';
@@ -17,6 +18,7 @@ $app = Application::create(
         $app['config']->set('adminer', [
             'autologin' => getenv('TEST_AUTOLOGIN') === '1',
             'middleware' => [],
+            'plugins' => [NamePlugin::class => 'Renamed by plugin'],
         ] + require __DIR__.'/../config/adminer.php');
         $app['config']->set('database.default', 'main');
         $app['config']->set('database.connections.main', [

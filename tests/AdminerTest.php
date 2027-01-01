@@ -36,11 +36,17 @@ it('shows the Adminer login page', function (): void {
     });
 });
 
+it('loads the configured plugins', function (): void {
+    serveAdminer([], function (string $url): void {
+        expect(Http::get($url)->body())->toContain('Renamed by plugin');
+    });
+});
+
 it('logs in to the default database connection with autologin', function (): void {
     serveAdminer(['TEST_AUTOLOGIN' => '1'], function (string $url): void {
         $response = Http::withoutRedirecting()->get($url);
 
-        expect($response->status())->toBe(302)
+        expect($response->status())->toBe(303)
             ->and(urldecode($response->header('Location')))
             ->toContain('pgsql=db.test:5432', 'username=jane', 'db=shop')
             ->not->toContain('secret');

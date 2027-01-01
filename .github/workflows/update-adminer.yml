@@ -1,0 +1,51 @@
+name: Update Adminer
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the latest release
+        id: adminer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(bin/update-adminer)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          git diff --quiet || echo "updated=true" >> "$GITHUB_OUTPUT"
+
+      # Pull requests opened with the default token don't trigger the CI workflow, so run the tests here
+      - uses: shivammathur/setup-php@v2
+        if: steps.adminer.outputs.updated
+        with:
+          php-version: '8.5'
+          coverage: none
+      - uses: ramsey/composer-install@v4
+        if: steps.adminer.outputs.updated
+      - id: tests
+        if: steps.adminer.outputs.updated
+        continue-on-error: true
+        run: composer test
+
+      - uses: peter-evans/create-pull-request@v8
+        if: steps.adminer.outputs.updated
+        with:
+          branch: update-adminer
+          add-paths: resources/adminer.php
+          commit-message: Update Adminer to ${{ steps.adminer.outputs.version }}
+          title: Update Adminer to ${{ steps.adminer.outputs.version }}
+          body: |
+            [Release notes](https://github.com/vrana/adminer/releases/tag/v${{ steps.adminer.outputs.version }})
+
+            Tests: **${{ steps.tests.outcome }}** ([log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}))

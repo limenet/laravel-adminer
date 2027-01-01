@@ -59,7 +59,7 @@ Do not use the `web` group. Its CSRF check rejects Adminer's own forms, which ca
 
 ### Plugins
 
-Put [Adminer plugins](https://www.adminer.org/en/plugins/) into `resources/adminer/plugins` and list their class names in `config/adminer.php`:
+Put [Adminer plugins](https://www.adminer.org/en/plugins/) into `resources/adminer/plugins`, in the version matching the bundled Adminer, and list their class names in `config/adminer.php`:
 
 ```php
 'plugins' => [
@@ -86,6 +86,8 @@ composer analyse  # Larastan
 composer lint     # check with Rector and Pint
 composer format   # fix with Rector and Pint
 ```
+
+A GitHub action checks for a new Adminer release every day and opens a pull request. To update it yourself, run `bin/update-adminer`.
 
 ## Credits
 
