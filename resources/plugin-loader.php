@@ -19,7 +19,7 @@ function adminer_object(): Adminer\Plugins
             : new $class(...(is_array($args) ? $args : [$args]));
     }
 
-    if (config('adminer.autologin') && ! isset($_GET['db'])) {
+    if (config('adminer.autologin')) {
         $plugins[] = new AutologinPlugin;
     }
 

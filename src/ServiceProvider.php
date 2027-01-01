@@ -22,7 +22,6 @@ class ServiceProvider extends BaseServiceProvider
         }
 
         Route::name('adminer::index')
-            ->middleware(config('adminer.middleware', 'adminer'))
             ->any(config('adminer.route_prefix') ?: 'adminer', AdminerController::class);
     }
 }

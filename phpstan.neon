@@ -4,5 +4,4 @@ includes:
 parameters:
     level: 8
     paths:
-        - compat
         - src

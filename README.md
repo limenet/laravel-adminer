@@ -4,7 +4,7 @@
 
 Serves the [Adminer](https://www.adminer.org) database management tool from a route in your Laravel application, behind your own authentication.
 
-This is a maintained fork of, and a drop-in replacement for, [onecentlin/laravel-adminer](https://github.com/onecentlin/laravel-adminer) by Winnie Lin.
+This is a maintained fork of [onecentlin/laravel-adminer](https://github.com/onecentlin/laravel-adminer) by Winnie Lin. It puts security before backward compatibility: Adminer is closed until you decide who can use it, and new Adminer releases are picked up automatically. See [how to switch](#switching-from-onecentlinlaravel-adminer).
 
 ## Installation
 
@@ -15,7 +15,13 @@ composer require limenet/laravel-adminer
 php artisan vendor:publish --provider="Limenet\LaravelAdminer\ServiceProvider"
 ```
 
-Adminer stays off until you publish the config. After that, it is available at `/adminer` to **every logged-in user**, so [restrict access](#restricting-access) before you deploy.
+Then define who can use Adminer, for example in `AppServiceProvider::boot()`:
+
+```php
+Gate::define('use-adminer', fn (User $user) => $user->is_admin);
+```
+
+Adminer is now available at `/adminer`. Without the published config the route does not exist, and without the gate nobody has access.
 
 The command publishes:
 
@@ -30,32 +36,19 @@ The command publishes:
 | `enabled` | `ADMINER_ENABLED` | `true` | Register the route |
 | `autologin` | `ADMINER_AUTO_LOGIN` | `false` | Log in to the default database connection automatically |
 | `route_prefix` | `ADMINER_ROUTE_PREFIX` | `adminer` | URL of Adminer |
-| `middleware` | | session and `auth` | Who can access Adminer |
+| `middleware` | | session, `auth` and `can:use-adminer` | Who can access Adminer |
 | `plugins` | | `[]` | Adminer plugins to load |
 
 > [!WARNING]
 > With `autologin`, everyone who passes the middleware gets full access to your database.
 
-### Restricting access
+### Middleware
 
-Define a gate, for example in `AppServiceProvider::boot()`:
+You can replace the default middleware in `config/adminer.php`, with these limits:
 
-```php
-Gate::define('use-adminer', fn (User $user) => $user->is_admin);
-```
-
-Then add it to the middleware in `config/adminer.php`:
-
-```php
-'middleware' => [
-    EncryptCookies::class,
-    StartSession::class,
-    'auth',
-    'can:use-adminer',
-],
-```
-
-Do not use the `web` group. Its CSRF check rejects Adminer's own forms, which carry a separate CSRF token.
+- Keep `EncryptCookies` and `StartSession`, or Laravel won't recognize logged-in users.
+- Do not use the `web` group. Its CSRF check rejects Adminer's own forms, which carry a separate CSRF token.
+- An empty value such as `null` or `''` is refused with an error. An empty array opens Adminer to everyone.
 
 ### Plugins
 
@@ -71,12 +64,19 @@ Put [Adminer plugins](https://www.adminer.org/en/plugins/) into `resources/admin
 
 ## Switching from onecentlin/laravel-adminer
 
-```bash
-composer remove onecentlin/laravel-adminer
-composer require limenet/laravel-adminer
-```
+This is not a drop-in replacement. The config keys, the `ADMINER_*` variables and the route name `adminer::index` are the same, but:
 
-On PHP 8.5+ and Laravel 12 or 13, nothing else needs to change: your published config and plugins, the environment variables, the route name `adminer::index` and a manually registered `Onecentlin\Adminer\ServiceProvider` keep working. Version numbers start again at 1.0.0.
+1. In your code, replace `Onecentlin\Adminer\ServiceProvider` with `Limenet\LaravelAdminer\ServiceProvider`. Routes to the old controller and classes extending the old provider need to be rewritten.
+2. If `composer.json` lists `onecentlin/laravel-adminer` under `dont-discover`, rename it there. Otherwise the new package gets registered automatically.
+3. Swap the packages in one step:
+
+   ```bash
+   composer remove --no-update onecentlin/laravel-adminer
+   composer require limenet/laravel-adminer
+   ```
+
+4. Define the `use-adminer` gate and add the new [middleware](config/adminer.php) to your published config. An old config keeps its own middleware, which may let in every logged-in user.
+5. Update the files in `resources/adminer/plugins` to their Adminer 6 versions. Older plugins can break the page.
 
 ## Development
 

@@ -39,8 +39,9 @@ return [
     | Middleware
     |--------------------------------------------------------------------------
     |
-    | Protects Adminer. The default lets in every logged-in user, so add your
-    | own middleware or a gate ('can:...') to restrict access further.
+    | Protects Adminer. By default, nobody has access until you define the
+    | 'use-adminer' gate. An empty value is refused, and an empty array
+    | opens Adminer to everyone.
     |
     | Do not use the 'web' group: its CSRF check rejects Adminer's own forms,
     | which carry a separate CSRF token.
@@ -50,6 +51,7 @@ return [
         EncryptCookies::class,
         StartSession::class,
         'auth',
+        'can:use-adminer',
     ],
 
     /*

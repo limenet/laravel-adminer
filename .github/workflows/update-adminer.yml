@@ -5,16 +5,23 @@ on:
     - cron: '23 5 * * *'
   workflow_dispatch:
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
 
 jobs:
-  update:
+  # Runs the new, unreviewed code, so this job must not be able to write to the repository
+  test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.adminer.outputs.version }}
+      updated: ${{ steps.adminer.outputs.updated }}
+      tests: ${{ steps.tests.outcome }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Download the latest release
         id: adminer
@@ -38,14 +45,31 @@ jobs:
         continue-on-error: true
         run: composer test
 
+  # Downloads the release again, but never runs it
+  pull-request:
+    needs: test
+    if: needs.test.outputs.updated
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the tested release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TESTED: ${{ needs.test.outputs.version }}
+        run: test "$(bin/update-adminer)" = "$TESTED"
+
       - uses: peter-evans/create-pull-request@v8
-        if: steps.adminer.outputs.updated
         with:
           branch: update-adminer
           add-paths: resources/adminer.php
-          commit-message: Update Adminer to ${{ steps.adminer.outputs.version }}
-          title: Update Adminer to ${{ steps.adminer.outputs.version }}
+          commit-message: Update Adminer to ${{ needs.test.outputs.version }}
+          title: Update Adminer to ${{ needs.test.outputs.version }}
           body: |
-            [Release notes](https://github.com/vrana/adminer/releases/tag/v${{ steps.adminer.outputs.version }})
+            [Release notes](https://github.com/vrana/adminer/releases/tag/v${{ needs.test.outputs.version }})
 
-            Tests: **${{ steps.tests.outcome }}** ([log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}))
+            Tests: **${{ needs.test.outputs.tests }}** ([log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}))

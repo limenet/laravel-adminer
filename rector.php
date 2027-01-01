@@ -5,7 +5,6 @@ use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRect
 
 return RectorConfig::configure()
     ->withPaths([
-        __DIR__.'/compat',
         __DIR__.'/config',
         __DIR__.'/src',
         __DIR__.'/tests',

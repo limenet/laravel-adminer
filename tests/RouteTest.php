@@ -1,8 +1,6 @@
 <?php
 
-use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route;
-use Onecentlin\Adminer\ServiceProvider;
 
 it('registers the route', function (): void {
     expect(route('adminer::index', absolute: false))->toBe('/adminer');
@@ -29,11 +27,3 @@ it('registers no route unless enabled', function (?bool $enabled): void {
     'disabled' => false,
     'config not published' => null,
 ]);
-
-it('still supports the provider name of onecentlin/laravel-adminer', function (): void {
-    Route::setRoutes(new RouteCollection);
-    $this->app->register(ServiceProvider::class);
-    Route::getRoutes()->refreshNameLookups();
-
-    expect(route('adminer::index', absolute: false))->toBe('/adminer');
-});

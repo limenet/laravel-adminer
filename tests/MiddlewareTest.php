@@ -26,11 +26,19 @@ describe('default middleware', function (): void {
         $this->getJson('/adminer')->assertUnauthorized();
     });
 
-    it('lets authenticated users in', function (string $method): void {
+    it('rejects every user until the gate is defined', function (string $method): void {
+        $this->actingAs(user())->call($method, '/adminer')->assertForbidden();
+    })->with(['GET', 'POST']);
+
+    it('lets in only the users allowed by the gate', function (string $method): void {
+        Gate::define('use-adminer', fn (GenericUser $user): bool => $user->getAuthIdentifier() === 1);
+
+        $this->actingAs(user(2))->call($method, '/adminer')->assertForbidden();
         $this->actingAs(user())->call($method, '/adminer')->assertOk()->assertSee('adminer reached');
     })->with(['GET', 'POST']);
 
     it('recognizes users by their session cookie', function (): void {
+        Gate::define('use-adminer', fn (GenericUser $user): bool => true);
         Auth::provider('fake', fn (): FakeUserProvider => new FakeUserProvider);
         config()->set('auth.providers.users', ['driver' => 'fake']);
         config()->set('session.driver', 'file');
@@ -56,36 +64,46 @@ describe('default middleware', function (): void {
 });
 
 describe('custom middleware', function (): void {
+    // The route is already registered here, so these tests also cover middleware configured at runtime
+
     it('accepts a single middleware', function (): void {
         Route::aliasMiddleware('deny', DenyAccess::class);
-        bootWith(['middleware' => 'deny']);
+        config()->set('adminer.middleware', 'deny');
 
         $this->actingAs(user())->get('/adminer')->assertForbidden();
     });
 
     it('accepts a middleware group', function (): void {
         Route::middlewareGroup('adminer', [DenyAccess::class]);
-        bootWith(['middleware' => 'adminer']);
+        config()->set('adminer.middleware', 'adminer');
 
         $this->actingAs(user())->get('/adminer')->assertForbidden();
     });
 
     it('applies every middleware in a list', function (): void {
-        bootWith(['middleware' => ['auth', DenyAccess::class]]);
-        Route::get('/login', fn (): string => 'login')->name('login');
-        Route::getRoutes()->refreshNameLookups();
+        config()->set('adminer.middleware', ['auth', DenyAccess::class]);
 
         $this->get('/adminer')->assertRedirect('/login');
         $this->actingAs(user())->get('/adminer')->assertForbidden();
     });
 
-    it('can restrict access with a gate', function (): void {
-        Gate::define('use-adminer', fn (GenericUser $user): bool => $user->getAuthIdentifier() === 1);
-        bootWith(['middleware' => ['auth', 'can:use-adminer']]);
+    it('can be turned off with an empty list', function (): void {
+        config()->set('adminer.middleware', []);
 
-        $this->actingAs(user(2))->get('/adminer')->assertForbidden();
-        $this->actingAs(user(1))->get('/adminer')->assertOk();
+        $this->get('/adminer')->assertOk();
     });
+
+    it('refuses empty values', function (mixed $middleware): void {
+        config()->set('adminer.middleware', $middleware);
+
+        $this->get('/adminer')->assertInternalServerError()->assertDontSee('adminer reached');
+    })->with([
+        'null' => [null],
+        'empty string' => [''],
+        'blank string' => [' '],
+        'null in a list' => [['auth', null]],
+        'empty string in a list' => [['']],
+    ]);
 });
 
 class DenyAccess
