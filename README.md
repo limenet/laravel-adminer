@@ -1,184 +1,98 @@
-# Laravel Adminer Database Manager
+# Laravel Adminer
 
-Light weight [Adminer](https://www.adminer.org) database management tool integrated into Laravel 5 and above.
+[![CI](https://github.com/limenet/laravel-adminer/actions/workflows/ci.yml/badge.svg)](https://github.com/limenet/laravel-adminer/actions/workflows/ci.yml)
 
-Various database support: MySQL, SQLite, PostgreSQL, Oracle, MS SQL, Firebird, SimpleDB, MongoDB, Elasticsearch, and etc.
+Serves the [Adminer](https://www.adminer.org) database management tool from a route in your Laravel application, behind your own authentication.
 
-## v8.0 Update
-
-- Adminer update to v5.0.x (namespace added)
-
-> Notice: if you are using plugins, please check namespace with `Adminer`.
-
-## v7.2 Update
-
-- Laravel 12.x Compatibility
-- Adminer update to v4.17.1
-
-## v7.0 New Features
-
-- Laravel 11.x Compatibility
-- Adminer plugins support
-
-## v6.0 New Features
-
- Make life easier with minimized package setup =)
-
-- Enable laravel auto package discovery
-- New config setting: `middleware` (default value: `auth`)
-- Enable env variables to setup adminer config
-    - `ADMINER_ENABLED`
-    - `ADMINER_AUTO_LOGIN`
-    - `ADMINER_ROUTE_PREFIX`
+This is a maintained fork of, and a drop-in replacement for, [onecentlin/laravel-adminer](https://github.com/onecentlin/laravel-adminer) by Winnie Lin.
 
 ## Installation
 
-```
-composer require onecentlin/laravel-adminer
-```
+Requires PHP 8.5+ and Laravel 12 or 13.
 
-OR
-
-Update `composer.json` in require section:
-
-```json
-"require": {
-    "onecentlin/laravel-adminer": "^7.0"
-},
+```bash
+composer require limenet/laravel-adminer
+php artisan vendor:publish --provider="Limenet\LaravelAdminer\ServiceProvider"
 ```
 
-Run:
-```
-composer update onecentlin/laravel-adminer
-```
+Adminer stays off until you publish the config. After that, it is available at `/adminer` to **every logged-in user**, so [restrict access](#restricting-access) before you deploy.
 
-## Register package
+The command publishes:
 
-> Laravel auto package discovery feature added since package v6.0, you may skip this step.
+- `config/adminer.php`: the configuration
+- `public/adminer.css`: an optional theme. Delete it to use Adminer's default design, or replace it with [another one](https://www.adminer.org/#extras).
+- `resources/adminer/plugins`: a directory for plugins
 
-Update `config/app.php`
+## Configuration
+
+| Key | Environment variable | Default | |
+| --- | --- | --- | --- |
+| `enabled` | `ADMINER_ENABLED` | `true` | Register the route |
+| `autologin` | `ADMINER_AUTO_LOGIN` | `false` | Log in to the default database connection automatically |
+| `route_prefix` | `ADMINER_ROUTE_PREFIX` | `adminer` | URL of Adminer |
+| `middleware` | | session and `auth` | Who can access Adminer |
+| `plugins` | | `[]` | Adminer plugins to load |
+
+> [!WARNING]
+> With `autologin`, everyone who passes the middleware gets full access to your database.
+
+### Restricting access
+
+Define a gate, for example in `AppServiceProvider::boot()`:
 
 ```php
-'providers' => [
-    ...
-    Onecentlin\Adminer\ServiceProvider::class,
-];
+Gate::define('use-adminer', fn (User $user) => $user->is_admin);
 ```
 
-## Publish config and theme file
-
-```
-php artisan vendor:publish --provider="Onecentlin\Adminer\ServiceProvider"
-```
-
-This action will copy two files and one folder:
-
-- `config/adminer.php` - Adminer config file
-- `public/adminer.css` - Adminer theme file
-- `resources/plugins`  - Adminer plugins directory
-
-### config file: `config/adminer.php`
+Then add it to the middleware in `config/adminer.php`:
 
 ```php
-<?php
-
-return [
-    'enabled' => env('ADMINER_ENABLED', true),
-    'autologin' => env('ADMINER_AUTO_LOGIN', false),
-    'route_prefix' => env('ADMINER_ROUTE_PREFIX', 'adminer'),
-    'middleware' => 'auth',
-    'plugins' => [],
-];
+'middleware' => [
+    EncryptCookies::class,
+    StartSession::class,
+    'auth',
+    'can:use-adminer',
+],
 ```
 
-> <span style="color: #a00">ATTENSION: Please only enable autologin with authenticated protection.</span>
+Do not use the `web` group. Its CSRF check rejects Adminer's own forms, which carry a separate CSRF token.
 
-### theme file: `public/adminer.css`
+### Plugins
 
-You may download `adminer.css` from [Adminer](https://www.adminer.org) or create custom style, and place it into `public` folder.
-
-## Setup Access Permission (Middleware)
-
-> Package v6.0 allow customized middleware config, you may skip this step or modify to fit your needs.
-
-### Laravel 11 middleware setup changes
-
-Since Laravel v11 remove `Kernel.php`, the middleware setup point to `bootstrap/app.php`
-
-Add your middleware group in `withMiddleware` section:
+Put [Adminer plugins](https://www.adminer.org/en/plugins/) into `resources/adminer/plugins` and list their class names in `config/adminer.php`:
 
 ```php
-return Application::configure(basePath: dirname(__DIR__))
-    ->withProviders()
-    ->withRouting()
-    ->withMiddleware(function (Middleware $middleware) {
-
-        // [SETUP HERE] Adminer Middleware group
-        $middleware->group('adminer', [
-            \Illuminate\Cookie\Middleware\EncryptCookies::class,
-            \Illuminate\Session\Middleware\StartSession::class,
-            \Illuminate\Auth\Middleware\Authenticate::class,
-        ]);
-
-    })
-    ->withExceptions(function (Exceptions $exceptions) {
-        //
-    })->create();
+'plugins' => [
+    'PluginWithoutArguments',
+    'PluginWithOneArgument' => 'value',
+    'PluginWithMoreArguments' => ['first', 'second'],
+],
 ```
 
-### Laravel 5.2 and above
+## Switching from onecentlin/laravel-adminer
 
-Setup for middleware group supported for Laravel 5.2 above (~v10)
-
-Modify `config/adminer.php` : `'middleware' => 'adminer',`
-
-Modify `app/Http/Kernel.php` file with `adminer` in `$middlewareGroups`
-
-```php
-protected $middlewareGroups = [
-    ...
-    'adminer' => [
-        \App\Http\Middleware\EncryptCookies::class,
-        \Illuminate\Session\Middleware\StartSession::class,
-        // TODO: you may create customized middleware to fit your needs
-        // example uses Laravel default authentication (default protection)
-        \Illuminate\Auth\Middleware\Authenticate::class,
-    ],
-];
+```bash
+composer remove onecentlin/laravel-adminer
+composer require limenet/laravel-adminer
 ```
 
-## Enable Plugins
+On PHP 8.5+ and Laravel 12 or 13, nothing else needs to change: your published config and plugins, the environment variables, the route name `adminer::index` and a manually registered `Onecentlin\Adminer\ServiceProvider` keep working. Version numbers start again at 1.0.0.
 
-Drop your plugin files in `resources/adminer/plugins`
+## Development
 
-Modify `config/adminer.php` : `'plugins' => []` by adding the name of the plugin class and any argument required
-
-```php
-return [
-    ...
-    'plugins' => [
-        'PluginClassNameWithoutArguments',
-        'PluginClassNameWithArgument' => 'argument_value',
-        'PluginClassNameWithMultipleArguments' => ['arg1', 'arg2', ...],
-    ],
-];
+```bash
+composer test     # Pest
+composer analyse  # Larastan
+composer lint     # check with Rector and Pint
+composer format   # fix with Rector and Pint
 ```
 
-- [Adminer Plugins](https://www.adminer.org/en/plugins/)
+## Credits
 
-## Access adminer
+- [Winnie Lin](https://github.com/onecentlin), the author of the original package, and [its contributors](https://github.com/onecentlin/laravel-adminer/graphs/contributors)
+- [Jakub Vrána](https://www.vrana.cz), the author of Adminer
+- [miroc/Laravel-Adminer](https://github.com/miroc/Laravel-Adminer), which inspired the original package
 
-Open URL in web browser
+## License
 
-```
-http://[your.domain.com]/adminer
-```
-
-![Screenshot](https://raw.githubusercontent.com/onecentlin/laravel-adminer/master/screenshots/adminer-db-support.png "various database support")
-
-## Remarks
-
-Due to function name conflicts of Laravel 5 and Adminer, adminer.php file
-functions `cookie()`, `redirect()` and `view()` are prefixed with `adm_` prefix.
-
-Inspired by [miroc](https://github.com/miroc/Laravel-Adminer)
+This package is released under the [MIT License](LICENSE.md). The bundled copy of Adminer is licensed separately, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) or the [GPL 2](https://www.gnu.org/licenses/gpl-2.0.html), at your choice.

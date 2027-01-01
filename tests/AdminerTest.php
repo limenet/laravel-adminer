@@ -1,0 +1,48 @@
+<?php
+
+use Illuminate\Support\Facades\Http;
+use Symfony\Component\Process\Process;
+
+/**
+ * Adminer needs a real request and exits when done, so these tests run it in a separate web server.
+ *
+ * @param  array<string, string>  $env
+ */
+function serveAdminer(array $env, Closure $test): void
+{
+    $socket = stream_socket_server('tcp://127.0.0.1:0');
+    $address = stream_socket_get_name($socket, false);
+    fclose($socket);
+
+    $server = new Process([PHP_BINARY, '-S', $address, __DIR__.'/server.php'], env: $env);
+    $server->start();
+    $server->waitUntil(fn (string $type, string $output): bool => str_contains($output, 'started'));
+
+    try {
+        $test("http://{$address}/adminer");
+    } finally {
+        $server->stop();
+    }
+}
+
+it('shows the Adminer login page', function (): void {
+    serveAdminer([], function (string $url): void {
+        $response = Http::get($url);
+
+        expect($response->status())->toBe(200)
+            ->and($response->body())
+            ->toContain('auth[driver]', 'auth[password]')
+            ->not->toContain('Fatal error', 'Warning:', 'Deprecated:');
+    });
+});
+
+it('logs in to the default database connection with autologin', function (): void {
+    serveAdminer(['TEST_AUTOLOGIN' => '1'], function (string $url): void {
+        $response = Http::withoutRedirecting()->get($url);
+
+        expect($response->status())->toBe(302)
+            ->and(urldecode($response->header('Location')))
+            ->toContain('pgsql=db.test:5432', 'username=jane', 'db=shop')
+            ->not->toContain('secret');
+    });
+});
